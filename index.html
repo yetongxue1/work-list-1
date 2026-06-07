@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#d96f32" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="工作清单" />
+    <meta
+      name="description"
+      content="一个可在手机上直接使用的工作清单网页，支持编辑内容、备注、优先级和颜色。"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.svg" />
+    <title>工作清单</title>
+    <style>
+      :root {
+        --bg: #f5efe4;
+        --panel: rgba(255, 251, 245, 0.9);
+        --text: #2d241f;
+        --muted: #75665c;
+        --line: rgba(89, 66, 49, 0.12);
+        --shadow: 0 24px 60px rgba(83, 58, 39, 0.14);
+        --accent: #d96f32;
+        --accent-soft: rgba(217, 111, 50, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(255, 196, 126, 0.4), transparent 32%),
+          radial-gradient(circle at right 20%, rgba(193, 112, 73, 0.18), transparent 24%),
+          linear-gradient(160deg, #f7f1e8 0%, #efe5d6 46%, #f8f5ef 100%);
+        padding: 32px 18px 48px;
+      }
+
+      .shell {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      .hero {
+        display: grid;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(2.1rem, 5vw, 4.2rem);
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+      }
+
+      .hero p {
+        margin: 0;
+        width: min(680px, 100%);
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.7;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 20px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+
+      .composer,
+      .board {
+        padding: 22px;
+      }
+
+      .panel-title {
+        margin: 0 0 16px;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .stack {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 8px;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      input[type="text"],
+      textarea,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--text);
+        font: inherit;
+        padding: 12px 14px;
+        outline: none;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 110px;
+      }
+
+      input:focus,
+      textarea:focus,
+      select:focus {
+        border-color: rgba(217, 111, 50, 0.45);
+        transform: translateY(-1px);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      input[type="color"] {
+        width: 100%;
+        height: 48px;
+        padding: 4px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.9);
+        cursor: pointer;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .primary-btn {
+        background: linear-gradient(135deg, #d96f32, #b84f1a);
+        color: #fff;
+        padding: 14px 20px;
+        font-weight: 700;
+        box-shadow: 0 14px 28px rgba(184, 79, 26, 0.24);
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .toolbar-left {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .ghost-btn,
+      .chip {
+        background: #fff;
+        color: var(--text);
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+      }
+
+      .ghost-btn {
+        min-height: 44px;
+      }
+
+      .chip.active {
+        background: var(--accent-soft);
+        color: #9f4f22;
+        border-color: rgba(217, 111, 50, 0.22);
+      }
+
+      .stats {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .list {
+        display: grid;
+        gap: 14px;
+      }
+
+      .empty {
+        padding: 48px 18px;
+        text-align: center;
+        border: 1px dashed var(--line);
+        border-radius: 24px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.45);
+      }
+
+      .task {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        border: 1px solid rgba(97, 69, 49, 0.08);
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 16px 30px rgba(87, 66, 53, 0.08);
+      }
+
+      .task::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 7px;
+        background: var(--task-color, #d96f32);
+      }
+
+      .task-body {
+        padding: 18px 20px 18px 24px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .task.done {
+        opacity: 0.82;
+      }
+
+      .task.done .task-title {
+        text-decoration: line-through;
+        text-decoration-thickness: 2px;
+      }
+
+      .task-top {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      .task-main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .task-title {
+        margin: 0 0 8px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        word-break: break-word;
+      }
+
+      .task-note {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: 999px;
+        background: rgba(66, 48, 36, 0.06);
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .task-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        background: rgba(66, 48, 36, 0.06);
+        color: var(--text);
+      }
+
+      .icon-btn.is-done {
+        background: rgba(90, 143, 123, 0.18);
+        color: #2f6554;
+      }
+
+      .task-editor {
+        display: none;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+
+      .task.editing .task-editor {
+        display: grid;
+        gap: 12px;
+      }
+
+      .task.editing .task-view {
+        display: none;
+      }
+
+      .editor-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+      }
+
+      .save-btn {
+        background: var(--text);
+        color: #fff;
+        padding: 10px 16px;
+      }
+
+      .cancel-btn {
+        background: transparent;
+        color: var(--muted);
+        padding: 10px 4px;
+      }
+
+      @media (max-width: 860px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding-inline: 14px;
+          padding-bottom: calc(20px + env(safe-area-inset-bottom));
+        }
+
+        .composer,
+        .board {
+          padding: 18px;
+        }
+
+        .row,
+        .task-top {
+          grid-template-columns: 1fr;
+          flex-direction: column;
+        }
+
+        .task-actions,
+        .editor-actions {
+          width: 100%;
+          justify-content: flex-start;
+        }
+
+        .hero-actions,
+        .toolbar,
+        .toolbar-left {
+          width: 100%;
+        }
+
+        .hero-actions .ghost-btn,
+        .toolbar .ghost-btn {
+          flex: 1 1 calc(50% - 10px);
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="hero">
+        <h1>工作清单<br />随改随记</h1>
+        <p>
+          这是一个轻量但好用的待办网页。你可以新增任务、调整优先级、换颜色、写备注，也可以随时编辑内容。所有数据都会保存在当前浏览器里。
+        </p>
+        <div class="hero-actions">
+          <button id="install-app" class="ghost-btn" type="button" hidden>添加到手机桌面</button>
+          <button id="export-data" class="ghost-btn" type="button">导出数据</button>
+          <button id="import-trigger" class="ghost-btn" type="button">导入数据</button>
+          <input id="import-file" type="file" accept="application/json" hidden />
+        </div>
+      </section>
+
+      <main class="app">
+        <aside class="panel composer">
+          <h2 class="panel-title">新增工作</h2>
+          <form id="task-form" class="stack">
+            <label>
+              工作内容
+              <input id="title" name="title" type="text" placeholder="例如：整理本周汇报" required />
+            </label>
+
+            <label>
+              备注
+              <textarea id="note" name="note" placeholder="写下进度、提醒、细节..."></textarea>
+            </label>
+
+            <div class="row">
+              <label>
+                优先级
+                <select id="priority" name="priority">
+                  <option value="high">高优先级</option>
+                  <option value="medium" selected>中优先级</option>
+                  <option value="low">低优先级</option>
+                </select>
+              </label>
+
+              <label>
+                颜色
+                <input id="color" name="color" type="color" value="#d96f32" />
+              </label>
+            </div>
+
+            <button class="primary-btn" type="submit">添加到清单</button>
+          </form>
+        </aside>
+
+        <section class="panel board">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="chip active" type="button" data-filter="all">全部</button>
+              <button class="chip" type="button" data-filter="high">高优先级</button>
+              <button class="chip" type="button" data-filter="medium">中优先级</button>
+              <button class="chip" type="button" data-filter="low">低优先级</button>
+            </div>
+            <button id="clear-all" class="ghost-btn" type="button">清空全部</button>
+          </div>
+
+          <div id="stats" class="stats"></div>
+          <div id="task-list" class="list"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="task-template">
+      <article class="task">
+        <div class="task-body">
+          <div class="task-view">
+            <div class="task-top">
+              <div class="task-main">
+                <h3 class="task-title"></h3>
+                <p class="task-note"></p>
+              </div>
+              <div class="task-actions">
+                <button class="icon-btn done-btn" type="button" aria-label="完成">✓</button>
+                <button class="icon-btn edit-btn" type="button" aria-label="编辑">✎</button>
+                <button class="icon-btn delete-btn" type="button" aria-label="删除">×</button>
+              </div>
+            </div>
+            <div class="meta">
+              <span class="badge priority-badge"></span>
+              <span class="badge color-badge"></span>
+              <span class="badge status-badge"></span>
+            </div>
+          </div>
+
+          <form class="task-editor">
+            <label>
+              工作内容
+              <input class="edit-title" type="text" required />
+            </label>
+
+            <label>
+              备注
+              <textarea class="edit-note"></textarea>
+            </label>
+
+            <div class="row">
+              <label>
+                优先级
+                <select class="edit-priority">
+                  <option value="high">高优先级</option>
+                  <option value="medium">中优先级</option>
+                  <option value="low">低优先级</option>
+                </select>
+              </label>
+
+              <label>
+                颜色
+                <input class="edit-color" type="color" />
+              </label>
+            </div>
+
+            <div class="editor-actions">
+              <button class="cancel-btn" type="button">取消</button>
+              <button class="save-btn" type="submit">保存修改</button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </template>
+
+    <script>
+      const STORAGE_KEY = "work-list-items-v1";
+      const form = document.querySelector("#task-form");
+      const taskList = document.querySelector("#task-list");
+      const stats = document.querySelector("#stats");
+      const clearAllButton = document.querySelector("#clear-all");
+      const installAppButton = document.querySelector("#install-app");
+      const exportDataButton = document.querySelector("#export-data");
+      const importTriggerButton = document.querySelector("#import-trigger");
+      const importFileInput = document.querySelector("#import-file");
+      const filterButtons = document.querySelectorAll("[data-filter]");
+      const template = document.querySelector("#task-template");
+      let deferredPrompt = null;
+
+      const priorityLabelMap = {
+        high: "高优先级",
+        medium: "中优先级",
+        low: "低优先级",
+      };
+
+      let currentFilter = "all";
+      let tasks = loadTasks();
+
+      function createId() {
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+          return crypto.randomUUID();
+        }
+        return `task-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function loadTasks() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          return Array.isArray(saved) ? saved : seedTasks();
+        } catch {
+          return seedTasks();
+        }
+      }
+
+      function seedTasks() {
+        return [
+          {
+            id: createId(),
+            title: "整理项目进度",
+            note: "补充里程碑状态，并确认本周是否有延期风险。",
+            priority: "high",
+            color: "#cb5d39",
+            done: false,
+          },
+          {
+            id: createId(),
+            title: "联系设计确认首页图",
+            note: "需要确认最终尺寸和导出格式。",
+            priority: "medium",
+            color: "#5a8f7b",
+            done: false,
+          },
+        ];
+      }
+
+      function saveTasks() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      }
+
+      function escapeHtml(value) {
+        return value
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function render() {
+        const filteredTasks =
+          currentFilter === "all"
+            ? tasks
+            : tasks.filter((task) => task.priority === currentFilter);
+        const doneCount = tasks.filter((task) => task.done).length;
+
+        taskList.innerHTML = "";
+
+        stats.textContent = `当前共有 ${tasks.length} 项工作，已完成 ${doneCount} 项，正在显示 ${filteredTasks.length} 项。`;
+
+        if (!filteredTasks.length) {
+          taskList.innerHTML =
+            '<div class="empty">这里暂时没有内容，试试新增一项工作吧。</div>';
+          return;
+        }
+
+        filteredTasks.forEach((task) => {
+          const fragment = template.content.cloneNode(true);
+          const article = fragment.querySelector(".task");
+          const title = fragment.querySelector(".task-title");
+          const note = fragment.querySelector(".task-note");
+          const priorityBadge = fragment.querySelector(".priority-badge");
+          const colorBadge = fragment.querySelector(".color-badge");
+          const statusBadge = fragment.querySelector(".status-badge");
+          const doneButton = fragment.querySelector(".done-btn");
+          const editButton = fragment.querySelector(".edit-btn");
+          const deleteButton = fragment.querySelector(".delete-btn");
+          const editor = fragment.querySelector(".task-editor");
+          const cancelButton = fragment.querySelector(".cancel-btn");
+          const editTitle = fragment.querySelector(".edit-title");
+          const editNote = fragment.querySelector(".edit-note");
+          const editPriority = fragment.querySelector(".edit-priority");
+          const editColor = fragment.querySelector(".edit-color");
+
+          article.dataset.id = task.id;
+          article.style.setProperty("--task-color", task.color);
+          article.classList.toggle("done", Boolean(task.done));
+          title.textContent = task.title;
+          note.innerHTML = task.note.trim()
+            ? escapeHtml(task.note).replaceAll("\n", "<br />")
+            : "暂无备注";
+          priorityBadge.textContent = priorityLabelMap[task.priority];
+          colorBadge.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${task.color};"></span> ${task.color}`;
+          statusBadge.textContent = task.done ? "已完成" : "进行中";
+          doneButton.classList.toggle("is-done", Boolean(task.done));
+          doneButton.textContent = task.done ? "↺" : "✓";
+          doneButton.setAttribute("aria-label", task.done ? "恢复" : "完成");
+
+          editTitle.value = task.title;
+          editNote.value = task.note;
+          editPriority.value = task.priority;
+          editColor.value = task.color;
+
+          editButton.addEventListener("click", () => {
+            article.classList.add("editing");
+            editTitle.focus();
+          });
+
+          doneButton.addEventListener("click", () => {
+            const targetTask = tasks.find((item) => item.id === task.id);
+            if (!targetTask) return;
+            targetTask.done = !targetTask.done;
+            saveTasks();
+            render();
+          });
+
+          cancelButton.addEventListener("click", () => {
+            article.classList.remove("editing");
+            editTitle.value = task.title;
+            editNote.value = task.note;
+            editPriority.value = task.priority;
+            editColor.value = task.color;
+          });
+
+          deleteButton.addEventListener("click", () => {
+            tasks = tasks.filter((item) => item.id !== task.id);
+            saveTasks();
+            render();
+          });
+
+          editor.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const targetTask = tasks.find((item) => item.id === task.id);
+            if (!targetTask) return;
+
+            targetTask.title = editTitle.value.trim() || "未命名工作";
+            targetTask.note = editNote.value.trim();
+            targetTask.priority = editPriority.value;
+            targetTask.color = editColor.value;
+
+            saveTasks();
+            render();
+          });
+
+          taskList.appendChild(fragment);
+        });
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        const title = String(formData.get("title") || "").trim();
+        const note = String(formData.get("note") || "").trim();
+        const priority = String(formData.get("priority") || "medium");
+        const color = String(formData.get("color") || "#d96f32");
+
+        if (!title) return;
+
+        tasks.unshift({
+          id: createId(),
+          title,
+          note,
+          priority,
+          color,
+          done: false,
+        });
+
+        form.reset();
+        document.querySelector("#priority").value = "medium";
+        document.querySelector("#color").value = "#d96f32";
+
+        saveTasks();
+        render();
+      });
+
+      clearAllButton.addEventListener("click", () => {
+        if (!tasks.length) return;
+        const confirmed = window.confirm("确定要清空全部工作内容吗？");
+        if (!confirmed) return;
+
+        tasks = [];
+        saveTasks();
+        render();
+      });
+
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          currentFilter = button.dataset.filter;
+          filterButtons.forEach((item) => item.classList.remove("active"));
+          button.classList.add("active");
+          render();
+        });
+      });
+
+      exportDataButton.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(tasks, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "work-list-backup.json";
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+
+      importTriggerButton.addEventListener("click", () => {
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener("change", async (event) => {
+        const [file] = event.target.files || [];
+        if (!file) return;
+
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!Array.isArray(parsed)) {
+            throw new Error("invalid-format");
+          }
+
+          tasks = parsed.map((task) => ({
+            id: task.id || createId(),
+            title: String(task.title || "未命名工作"),
+            note: String(task.note || ""),
+            priority: ["high", "medium", "low"].includes(task.priority) ? task.priority : "medium",
+            color: typeof task.color === "string" ? task.color : "#d96f32",
+            done: Boolean(task.done),
+          }));
+
+          saveTasks();
+          render();
+          window.alert("导入成功，工作清单已经更新。");
+        } catch {
+          window.alert("导入失败，请选择正确的 JSON 备份文件。");
+        } finally {
+          importFileInput.value = "";
+        }
+      });
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        installAppButton.hidden = false;
+      });
+
+      installAppButton.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installAppButton.hidden = true;
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        installAppButton.hidden = true;
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+        });
+      }
+
+      saveTasks();
+      render();
+    </script>
+  </body>
+</html>

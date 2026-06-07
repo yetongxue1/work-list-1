@@ -1,0 +1,23 @@
+{
+  "name": "工作清单",
+  "short_name": "工作清单",
+  "description": "可在手机上直接使用的工作清单网页，支持编辑内容、备注、优先级和颜色。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f1e8",
+  "theme_color": "#d96f32",
+  "icons": [
+    {
+      "src": "./icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
